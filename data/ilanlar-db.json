@@ -1,30 +1,4 @@
 {
   "surum": 1,
-  "ilanlar": [
-    {
-      "id": "umvh5c4zg",
-      "il": "Edirne",
-      "ilce": "Keşan",
-      "mahalle": "Kizkapan Köyü",
-      "ada": "125",
-      "parsel": "4",
-      "m2": 1235230,
-      "fiyat": 6950000,
-      "nitelik": "Tarla",
-      "imar": "Konut imarlı",
-      "mahalleId": "171295",
-      "tkgmAlan": 12352.3,
-      "tkgmNitelik": "Tarla",
-      "merkez": {
-        "lon": 26.47469,
-        "lat": 40.754965
-      },
-      "dogrulandi": true,
-      "fotograflar": [],
-      "ozellikler": [],
-      "sifreHash": "2e7be5d216241715b25341afdba09125:5bc9b58cf0c235a95d3b5e1dd2ed4869198ee6f069af6926a4fffe727a0aa1a1",
-      "eklenmeTarihi": "2026-10-20T20:39:11.932Z",
-      "ilanNo": "404547666"
-    }
-  ]
+  "ilanlar": []
 }

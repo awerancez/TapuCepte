@@ -7,7 +7,7 @@ import { fiyatAnalizi } from "@/lib/fiyat";
 import { parselSorgula, ParselSonucu, TkgmHata } from "@/lib/tkgm";
 import { telefonGoster } from "@/lib/telefon";
 import { uyduGorselUrl } from "@/lib/gorsel";
-import { norm } from "@/lib/metin";
+import { norm, titleTr } from "@/lib/metin";
 import { OZELLIK_GRUPLARI } from "@/lib/ek";
 import Header from "@/components/Header";
 import ParselHarita from "@/components/ParselHarita";
@@ -16,13 +16,13 @@ import Galeri from "@/components/Galeri";
 import IlanYonetim from "@/components/IlanYonetim";
 import IlanEylemleri from "@/components/IlanEylemleri";
 import Sekmeler from "@/components/Sekmeler";
+import EmsalKarti from "@/components/EmsalKarti";
 
 const tl = (n: number) => Math.round(n).toLocaleString("tr-TR") + " TL";
-const BUYUK = (s: string) => s.toLocaleUpperCase("tr");
 const tarih = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" }) : undefined;
 
-// Çorlu -> "da", Tekirdağ -> "da", Kırklareli -> "de", Muğla -> "da", Konak -> "ta"
+// Çorlu -> "da", Tekirdağ -> "da", Kırklareli -> "de", Konak -> "ta"
 function bulunmaEki(ad: string): string {
   const k = ad.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü]/g, "");
   let sonUnlu = "";
@@ -39,25 +39,29 @@ function bulunmaEki(ad: string): string {
 
 const bos = (d: unknown) => d === undefined || d === null || d === "";
 
-function Tr({ ad, deger, vurgu }: { ad: string; deger?: React.ReactNode; vurgu?: string }) {
+/* ---------- Küçük sunum bileşenleri ---------- */
+
+function Bilgi({ ad, deger, vurgu }: { ad: string; deger?: React.ReactNode; vurgu?: string }) {
   return (
-    <div className="grid grid-cols-[8.5rem_1fr] gap-3 px-4 py-2 border-b last:border-0 text-sm">
-      <dt className="font-bold text-slate-700">{ad}</dt>
-      <dd className={"font-semibold " + (vurgu ?? "text-slate-900")}>
+    <div className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
+      <dt className="text-xs text-slate-500">{ad}</dt>
+      <dd className={"mt-1 text-sm font-semibold break-words " + (vurgu ?? "text-slate-900")}>
         {bos(deger) ? <span className="font-normal text-slate-400">Belirtilmemiş</span> : deger}
       </dd>
     </div>
   );
 }
 
-function Satir({ ad, deger }: { ad: string; deger: React.ReactNode }) {
+function Grup({ baslik, children }: { baslik: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 py-2 border-b last:border-0 text-sm">
-      <span className="text-slate-500">{ad}</span>
-      <span className="font-semibold text-right">{deger}</span>
+    <div>
+      <h3 className="mb-3 text-sm font-semibold text-slate-700">{baslik}</h3>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">{children}</dl>
     </div>
   );
 }
+
+const baslikSinifi = "text-lg font-semibold tracking-tight text-slate-900";
 
 export default async function IlanDetay({ params }: { params: Promise<{ id: string }> }) {
   await connection(); // sayfa her istekte taze çizilsin
@@ -87,12 +91,12 @@ export default async function IlanDetay({ params }: { params: Promise<{ id: stri
   /* ---------- Başlık ve breadcrumb ---------- */
   const imarKisa = norm(ilan.imar).includes("bilinmiyor") ? "" : ilan.imar.replace(/\(.*?\)/g, "").trim();
   const baslik = [
-    BUYUK(ilan.il),
-    `${BUYUK(ilan.ilce)}'${BUYUK(bulunmaEki(ilan.ilce))}`,
-    `${ilan.m2.toLocaleString("tr-TR")} M²`,
-    "SATILIK",
-    imarKisa ? BUYUK(imarKisa) : "",
-    BUYUK(ilan.nitelik),
+    titleTr(ilan.il),
+    `${titleTr(ilan.ilce)}'${bulunmaEki(ilan.ilce)}`,
+    `${ilan.m2.toLocaleString("tr-TR")} m²`,
+    "Satılık",
+    imarKisa ? titleTr(imarKisa) : "",
+    titleTr(ilan.nitelik),
   ]
     .filter(Boolean)
     .join(" ");
@@ -115,44 +119,44 @@ export default async function IlanDetay({ params }: { params: Promise<{ id: stri
   const mesaj = `Merhaba, "${baslik}" ilanıyla ilgileniyorum.\nİlan No: ${ilan.ilanNo}\n${proto}://${host}/ilan/${ilan.id}`;
   const waUrl = ilan.telefon ? `https://wa.me/${ilan.telefon}?text=${encodeURIComponent(mesaj)}` : null;
 
-  const firmaRozeti = ilan.firmaAdi ? BUYUK(ilan.firmaAdi) : "İLAN SAHİBİ";
+  const firmaRozeti = ilan.firmaAdi ?? "İlan sahibi";
   const telYok = !ilan.telefon && !ilan.isTel;
 
   /* ---------- Sekme içerikleri ---------- */
   const detay = (
     <div>
-      <h2 className="font-extrabold text-slate-900 mb-3">İlan Açıklaması</h2>
+      <h2 className={baslikSinifi}>İlan açıklaması</h2>
       {ilan.aciklama ? (
-        <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">{ilan.aciklama}</p>
+        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">{ilan.aciklama}</p>
       ) : (
-        <p className="text-sm text-slate-500">İlan sahibi açıklama eklememiş.</p>
+        <p className="mt-3 text-sm text-slate-500">İlan sahibi açıklama eklememiş.</p>
       )}
     </div>
   );
 
   const secili = new Set(ilan.ozellikler ?? []);
   const ozellikler = (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {OZELLIK_GRUPLARI.map((g) => (
         <div key={g.ad}>
-          <h3 className="font-extrabold text-sm text-slate-800 mb-2">{g.ad}</h3>
-          <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+          <h3 className="mb-3 text-sm font-semibold text-slate-700">{g.ad}</h3>
+          <div className="flex flex-wrap gap-2">
             {g.ogeler.map((o) => {
               const isaretli = secili.has(o);
               return (
-                <div
+                <span
                   key={o}
                   className={
-                    "flex items-center gap-2 rounded-md border px-3 py-2 text-sm " +
+                    "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm ring-1 ring-inset " +
                     (isaretli
-                      ? "bg-yellow-100 border-yellow-300 text-slate-900 font-semibold"
-                      : "bg-slate-100 border-slate-200 text-slate-400")
+                      ? "bg-amber-50 font-semibold text-amber-900 ring-amber-200"
+                      : "bg-slate-50 text-slate-400 ring-slate-100")
                   }
                 >
                   <span aria-hidden="true">{isaretli ? "✓" : "–"}</span>
                   {o}
                   <span className="sr-only">{isaretli ? " (var)" : " (belirtilmemiş)"}</span>
-                </div>
+                </span>
               );
             })}
           </div>
@@ -165,248 +169,274 @@ export default async function IlanDetay({ params }: { params: Promise<{ id: stri
   );
 
   const konum = (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="flex items-center justify-between pb-3">
-            <h2 className="font-extrabold">Parsel Konumu</h2>
+            <h2 className={baslikSinifi}>Parsel konumu</h2>
             {parsel?.merkez && (
               <a
                 href={`https://www.google.com/maps?q=${parsel.merkez.lat},${parsel.merkez.lon}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-blue-700"
+                className="text-xs font-semibold text-blue-700 hover:underline"
               >
                 Google Haritalar&apos;da aç ↗
               </a>
             )}
           </div>
-          <ParselHarita geometry={parsel?.geometry} mesaj={parselHata} yukseklik="h-[28rem]" />
-          <p className="text-xs text-slate-400 mt-2">Kaynak: TKGM Parsel Sorgu. Bilgi amaçlıdır, resmi değildir.</p>
+          <div className="overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-100">
+            <ParselHarita
+              geometry={parsel?.geometry}
+              mesaj={parselHata}
+              yukseklik="h-[28rem]"
+              sorgu={{ mahalleId: ilan.mahalleId, il: ilan.il, ilce: ilan.ilce, mahalle: ilan.mahalle, ada: ilan.ada, parsel: ilan.parsel }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-slate-400">Kaynak: TKGM Parsel Sorgu. Bilgi amaçlıdır, resmi değildir.</p>
         </div>
 
-        <div className="rounded-lg border p-4 self-start">
-          <h2 className="font-extrabold mb-2">Resmi Tapu / Kadastro Bilgisi</h2>
+        <div className="self-start rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
+          <h2 className={baslikSinifi}>Resmi kadastro bilgisi</h2>
           {parsel ? (
             <>
-              <Satir ad="İl / İlçe" deger={`${parsel.ozellikler.il ?? ilan.il} / ${parsel.ozellikler.ilce ?? ilan.ilce}`} />
-              <Satir ad="Mahalle" deger={parsel.ozellikler.mahalle ?? ilan.mahalle} />
-              <Satir ad="Ada / Parsel" deger={`${ilan.ada} / ${ilan.parsel}`} />
-              <Satir ad="Tapu alanı" deger={tkgmAlan ? tkgmAlan.toLocaleString("tr-TR") + " m²" : "—"} />
-              <Satir ad="Nitelik" deger={parsel.ozellikler.nitelik ?? "—"} />
-              <Satir ad="Mevkii" deger={parsel.ozellikler.mevkii ?? "—"} />
-              <Satir ad="Pafta" deger={parsel.ozellikler.pafta ?? "—"} />
+              <dl className="mt-4 grid grid-cols-2 gap-3">
+                <Bilgi ad="İl / İlçe" deger={`${parsel.ozellikler.il ?? ilan.il} / ${parsel.ozellikler.ilce ?? ilan.ilce}`} />
+                <Bilgi ad="Mahalle" deger={parsel.ozellikler.mahalle ?? ilan.mahalle} />
+                <Bilgi ad="Ada / Parsel" deger={`${ilan.ada} / ${ilan.parsel}`} />
+                <Bilgi ad="Tapu alanı" deger={tkgmAlan ? tkgmAlan.toLocaleString("tr-TR") + " m²" : undefined} />
+                <Bilgi ad="Nitelik" deger={parsel.ozellikler.nitelik ?? undefined} />
+                <Bilgi ad="Pafta" deger={parsel.ozellikler.pafta ?? undefined} />
+                <div className="col-span-2">
+                  <Bilgi ad="Mevkii" deger={parsel.ozellikler.mevkii ?? undefined} />
+                </div>
+              </dl>
               {alanFarki !== null && Math.abs(alanFarki) > 5 && (
-                <p className="mt-3 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2">
+                <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">
                   İlandaki alan ({ilan.m2} m²) tapu alanından %{Math.abs(Math.round(alanFarki))} farklı.
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm text-amber-800 bg-amber-50 rounded-lg p-3">{parselHata}</p>
+            <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-900 ring-1 ring-inset ring-amber-200">
+              {parselHata}
+            </p>
           )}
         </div>
       </div>
 
       <RiskAnaliz ilanId={ilan.id} />
 
-      <div>
-        <h2 className="font-extrabold mb-3">Bölge Emsal Değerlemesi</h2>
-        {a.emsalSayisi === 0 ? (
-          <p className="text-slate-500 text-sm">Bu mahallede benzer emsal verisi yok.</p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-              <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-[10px] font-bold text-slate-400">MEDYAN M²</div>
-                <div className="font-extrabold">{tl(a.medyanBirimFiyat!)}</div>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-[10px] font-bold text-slate-400">ORTALAMA M²</div>
-                <div className="font-extrabold">{tl(a.ortalamaBirimFiyat!)}</div>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-[10px] font-bold text-slate-400">EMSAL SAYISI</div>
-                <div className="font-extrabold">{a.emsalSayisi}</div>
-              </div>
-              <div className="rounded-lg bg-slate-50 p-3">
-                <div className="text-[10px] font-bold text-slate-400">İLANIN SAPMASI</div>
-                <div className={"font-extrabold " + ((a.sapmaYuzde ?? 0) > 0 ? "text-red-600" : "text-emerald-600")}>
-                  {a.sapmaYuzde === null ? "—" : (a.sapmaYuzde > 0 ? "+" : "") + a.sapmaYuzde + "%"}
-                </div>
-              </div>
-            </div>
-            {!a.yeterliVeri && (
-              <p className="mb-3 text-xs bg-amber-50 text-amber-800 rounded-lg p-2">Emsal sayısı az, sonuçlar güvenilir değil.</p>
-            )}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-slate-400 text-xs">
-                    <th className="py-1">Tarih</th><th>m²</th><th>Fiyat</th><th>m² birim</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.emsaller.map((e) => (
-                    <tr key={e.id} className="border-t">
-                      <td className="py-1">{e.tarih}</td>
-                      <td>{e.m2}</td>
-                      <td>{tl(e.fiyat)}</td>
-                      <td>{tl(e.birimFiyat)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        <p className="text-xs text-slate-400 mt-3">
-          Emsal verileri şu an test amaçlı örnek veridir. Yatırım veya hukuki tavsiye değildir.
-        </p>
+      <div className="border-t border-slate-100 pt-8">
+        <EmsalKarti a={a} />
       </div>
     </div>
   );
 
   return (
-    <main className="min-h-screen bg-slate-100 text-slate-900">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="print:hidden">
         <Header />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* Breadcrumb */}
         <nav aria-label="Konum yolu" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 print:hidden">
           {yol.map((y, k) => (
             <span key={y.ad + k} className="flex items-center gap-1.5">
-              {k > 0 && <span aria-hidden="true">›</span>}
+              {k > 0 && <span aria-hidden="true" className="text-slate-300">›</span>}
               {k === yol.length - 1 ? (
-                <span className="font-bold text-slate-700">{y.ad}</span>
+                <span className="font-medium text-slate-700">{y.ad}</span>
               ) : (
-                <Link href={y.href} className="hover:text-blue-700 hover:underline">{y.ad}</Link>
+                <Link href={y.href} className="transition hover:text-blue-700">{y.ad}</Link>
               )}
             </span>
           ))}
         </nav>
 
-        {/* Başlık + eylemler */}
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-          <h1 className="text-xl md:text-2xl font-extrabold leading-snug text-slate-900 max-w-4xl">{baslik}</h1>
+        {/* Başlık + paylaşım eylemleri */}
+        <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">{baslik}</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              {ilan.il} / {ilan.ilce} / {ilan.mahalle} · Ada {ilan.ada}, Parsel {ilan.parsel} · İlan no {ilan.ilanNo}
+            </p>
+          </div>
           <IlanEylemleri ilanId={ilan.id} baslik={baslik} />
         </div>
-        <div className="mt-2 flex flex-wrap gap-2 print:hidden">
-          <IlanYonetim ilan={acik(ilan)} boyut="detay" sonra="ana" />
-        </div>
 
-        {/* Ana alan: galeri | künye | danışman */}
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)] items-start">
-          {/* SOL: galeri */}
-          <section className="bg-white border rounded-lg p-3">
-            <Galeri
-              fotograflar={ilan.fotograflar ?? []}
-              uyduUrl={uyduGorselUrl(parsel?.merkez ?? ilan.merkez ?? null)}
-            />
-          </section>
-
-          {/* ORTA: künye */}
-          <section className="bg-white border rounded-lg overflow-hidden">
-            <div className="p-4 border-b">
-              <div className="text-3xl font-extrabold text-blue-700">{tl(ilan.fiyat)}</div>
-              <div className="text-sm font-semibold text-slate-500 mt-1">{tl(a.ilanBirimFiyat)}/m²</div>
-              <div className="flex flex-wrap gap-2 mt-3 text-[11px] font-bold">
-                <span className={"px-2 py-1 rounded " + (parsel ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>
+        {/* Hero: fiyat ve ana veriler */}
+        <section className="relative mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-blue-900 p-6 text-white shadow-md sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl" aria-hidden="true" />
+          <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div>
+              <div className="flex flex-wrap gap-2 text-xs font-medium">
+                <span
+                  className={
+                    "rounded-full px-3 py-1 ring-1 ring-inset " +
+                    (parsel ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30" : "bg-amber-400/15 text-amber-200 ring-amber-300/30")
+                  }
+                >
                   {parsel ? "TKGM kaydı bulundu" : "TKGM'de doğrulanamadı"}
                 </span>
-                {a.sapmaYuzde !== null && a.yeterliVeri && (
-                  <span className={"px-2 py-1 rounded " + (a.sapmaYuzde > 0 ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800")}>
-                    Emsale göre {a.sapmaYuzde > 0 ? "+" : ""}{a.sapmaYuzde}%
-                  </span>
+                <span className="rounded-full bg-white/10 px-3 py-1 text-slate-200 ring-1 ring-inset ring-white/15">
+                  Satılık {ilan.nitelik}
+                </span>
+              </div>
+              <div className="mt-5 text-sm text-slate-300">İstenen fiyat</div>
+              <div className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">{tl(ilan.fiyat)}</div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 lg:min-w-[22rem]">
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-inset ring-white/15 backdrop-blur">
+                <div className="text-xs text-slate-300">m² birim fiyatı</div>
+                <div className="mt-1 text-xl font-bold tracking-tight">{tl(a.ilanBirimFiyat)}</div>
+              </div>
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-inset ring-white/15 backdrop-blur">
+                <div className="text-xs text-slate-300">Emsale göre sapma</div>
+                <div
+                  className={
+                    "mt-1 text-xl font-bold tracking-tight " +
+                    (a.sapmaYuzde === null || !a.yeterliVeri
+                      ? "text-slate-200"
+                      : a.sapmaYuzde > 0
+                        ? "text-rose-300"
+                        : "text-emerald-300")
+                  }
+                >
+                  {a.sapmaYuzde === null ? "—" : (a.sapmaYuzde > 0 ? "+" : "") + a.sapmaYuzde + "%"}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400">
+                  {a.yeterliVeri ? a.yontemEtiketi : "Güvenilir değil"}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Galeri + künye | iletişim */}
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <section className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100">
+              <Galeri
+                fotograflar={ilan.fotograflar ?? []}
+                uyduUrl={uyduGorselUrl(parsel?.merkez ?? ilan.merkez ?? null)}
+              />
+            </section>
+
+            <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 sm:p-6">
+              <h2 className={baslikSinifi}>İlan bilgileri</h2>
+              <div className="mt-5 space-y-6">
+                <Grup baslik="Temel bilgiler">
+                  <Bilgi ad="İlan no" deger={ilan.ilanNo} vurgu="text-rose-600" />
+                  <Bilgi ad="İlan tarihi" deger={tarih(ilan.eklenmeTarihi)} />
+                  <Bilgi ad="Emlak tipi" deger={`Satılık ${ilan.nitelik}`} />
+                  <Bilgi ad="İmar durumu" deger={ilan.imar} />
+                  <Bilgi ad="Alan" deger={`${ilan.m2.toLocaleString("tr-TR")} m²`} />
+                  <Bilgi ad="m² fiyatı" deger={tl(a.ilanBirimFiyat)} />
+                </Grup>
+                <Grup baslik="Tapu ve imar">
+                  <Bilgi ad="Ada no" deger={ilan.ada} />
+                  <Bilgi ad="Parsel no" deger={ilan.parsel} />
+                  <Bilgi ad="Pafta no" deger={parsel?.ozellikler.pafta ?? undefined} />
+                  <Bilgi ad="Kaks (emsal)" deger={ilan.kaks} />
+                  <Bilgi ad="Gabari" deger={ilan.gabari} />
+                  <Bilgi ad="Tapu durumu" deger={ilan.tapuDurumu} />
+                </Grup>
+                <Grup baslik="Satış koşulları">
+                  <Bilgi ad="Krediye uygunluk" deger={ilan.krediUygun} />
+                  <Bilgi ad="Kimden" deger={ilan.kimden} />
+                  <Bilgi ad="Takas" deger={ilan.takas} />
+                </Grup>
+              </div>
+            </section>
+          </div>
+
+          {/* Sağ: iletişim + sahip araçları */}
+          <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+            <section className="overflow-hidden rounded-2xl bg-white shadow-md ring-1 ring-slate-100">
+              <div className="bg-gradient-to-r from-slate-900 to-slate-700 px-5 py-3 text-center text-sm font-semibold tracking-tight text-white">
+                {firmaRozeti}
+              </div>
+              <div className="p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-xl font-bold text-white shadow-sm">
+                    {(ilan.sahipAdi?.trim()[0] ?? "?").toLocaleUpperCase("tr")}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="break-words font-semibold text-slate-900">{ilan.sahipAdi || "Belirtilmemiş"}</div>
+                    <div className="text-sm text-slate-500">{ilan.firmaAdi ? "Emlak danışmanı" : "İlan sahibi"}</div>
+                    {ilan.yetkiBelgeNo && (
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        Yetki belge no: <span className="font-semibold text-slate-700">{ilan.yetkiBelgeNo}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {telYok ? (
+                  <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600 ring-1 ring-slate-100">
+                    Bu ilana telefon numarası girilmemiş. İlan sahibi &quot;İlanı Düzenle&quot; ile ekleyebilir.
+                  </p>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    {ilan.isTel && (
+                      <a
+                        href={`tel:+${ilan.isTel}`}
+                        className="block rounded-xl bg-blue-50 px-4 py-3 ring-1 ring-inset ring-blue-100 transition hover:bg-blue-100"
+                      >
+                        <div className="text-xs text-blue-700/80">İş telefonu</div>
+                        <div className="text-xl font-bold tracking-tight text-blue-700">{telefonGoster(ilan.isTel)}</div>
+                      </a>
+                    )}
+                    {ilan.telefon && (
+                      <a
+                        href={`tel:+${ilan.telefon}`}
+                        className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-md"
+                      >
+                        📞 {telefonGoster(ilan.telefon)}
+                      </a>
+                    )}
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md print:hidden"
+                      >
+                        WhatsApp ile mesaj gönder
+                      </a>
+                    )}
+                  </div>
                 )}
-              </div>
-            </div>
-            <dl>
-              <Tr ad="İlan No" deger={ilan.ilanNo} vurgu="text-red-600" />
-              <Tr ad="İlan Tarihi" deger={tarih(ilan.eklenmeTarihi)} />
-              <Tr ad="Emlak Tipi" deger={`Satılık ${ilan.nitelik}`} />
-              <Tr ad="İmar Durumu" deger={ilan.imar} />
-              <Tr ad="m²" deger={ilan.m2.toLocaleString("tr-TR")} />
-              <Tr ad="m² Fiyatı" deger={tl(a.ilanBirimFiyat)} />
-              <Tr ad="Ada No" deger={ilan.ada} />
-              <Tr ad="Parsel No" deger={ilan.parsel} />
-              <Tr ad="Pafta No" deger={parsel?.ozellikler.pafta ?? undefined} />
-              <Tr ad="Kaks (Emsal)" deger={ilan.kaks} />
-              <Tr ad="Gabari" deger={ilan.gabari} />
-              <Tr ad="Krediye Uygunluk" deger={ilan.krediUygun} />
-              <Tr ad="Tapu Durumu" deger={ilan.tapuDurumu} />
-              <Tr ad="Kimden" deger={ilan.kimden} />
-              <Tr ad="Takas" deger={ilan.takas} />
-            </dl>
-          </section>
-
-          {/* SAĞ: danışman / iletişim */}
-          <aside className="bg-white border rounded-lg overflow-hidden">
-            <div className="bg-slate-900 text-white text-center font-extrabold tracking-wide py-3 px-3 text-sm">
-              {firmaRozeti}
-            </div>
-            <div className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 shrink-0 rounded-full bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center text-lg">
-                  {(ilan.sahipAdi?.trim()[0] ?? "?").toLocaleUpperCase("tr")}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold break-words">{ilan.sahipAdi || "Belirtilmemiş"}</div>
-                  <div className="text-xs text-slate-500">{ilan.firmaAdi ? "Emlak Danışmanı" : "İlan Sahibi"}</div>
-                  {ilan.yetkiBelgeNo && (
-                    <div className="text-xs text-slate-500 mt-0.5">Yetki Belge No: <b>{ilan.yetkiBelgeNo}</b></div>
-                  )}
-                </div>
-              </div>
-
-              {telYok ? (
-                <p className="mt-4 text-sm bg-slate-50 border rounded-lg p-3 text-slate-600">
-                  Bu ilana telefon numarası girilmemiş. İlan sahibi &quot;İlanı Düzenle&quot; ile ekleyebilir.
+                <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
+                  İletişim bilgileri ilan sahibi tarafından girilmiştir.
                 </p>
-              ) : (
-                <div className="mt-4 space-y-3">
-                  {ilan.isTel && (
-                    <div>
-                      <div className="text-[11px] font-bold text-slate-400">İŞ TEL</div>
-                      <a href={`tel:+${ilan.isTel}`} className="text-2xl font-extrabold text-blue-700 hover:underline">
-                        {telefonGoster(ilan.isTel)}
-                      </a>
-                    </div>
-                  )}
-                  {ilan.telefon && (
-                    <div>
-                      <div className="text-[11px] font-bold text-slate-400">CEP TEL</div>
-                      <a href={`tel:+${ilan.telefon}`} className="text-2xl font-extrabold text-blue-700 hover:underline">
-                        {telefonGoster(ilan.telefon)}
-                      </a>
-                    </div>
-                  )}
-                  {waUrl && (
-                    <a
-                      href={waUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg print:hidden"
-                    >
-                      WhatsApp / Mesaj Gönder
-                    </a>
-                  )}
-                </div>
-              )}
-              <p className="text-[11px] text-slate-400 mt-4">İletişim bilgileri ilan sahibi tarafından girilmiştir.</p>
-            </div>
+              </div>
+            </section>
+
+            {/* Yönetim araçları: görsel olarak ayrı tutuldu */}
+            <section className="rounded-2xl bg-slate-100/70 p-4 ring-1 ring-dashed ring-slate-300 print:hidden">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span aria-hidden="true">🔒</span> İlan sahibi araçları
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <IlanYonetim ilan={acik(ilan)} boyut="detay" sonra="ana" />
+              </div>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                Düzenleme ve kaldırma için yönetim şifresi gerekir.
+              </p>
+            </section>
           </aside>
         </div>
 
         {/* Alt sekmeler */}
-        <div className="mt-6">
+        <div className="mt-8">
           <Sekmeler
             sekmeler={[
-              { kod: "detay", baslik: "İlan Detayları", icerik: detay },
+              { kod: "detay", baslik: "İlan detayları", icerik: detay },
               { kod: "ozellikler", baslik: "Özellikler", icerik: ozellikler },
-              { kod: "konum", baslik: "Konum ve Bölge Bilgisi (CBS / AI)", icerik: konum },
+              { kod: "konum", baslik: "Konum ve bölge bilgisi", icerik: konum },
             ]}
           />
         </div>

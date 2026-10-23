@@ -10,7 +10,10 @@ export default function Sekmeler({ sekmeler }: { sekmeler: Sekme[] }) {
 
   return (
     <div>
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-300 print:hidden">
+      <div
+        role="tablist"
+        className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-slate-200/70 p-1 print:hidden"
+      >
         {sekmeler.map((s) => {
           const acik = s.kod === secili?.kod;
           return (
@@ -21,10 +24,10 @@ export default function Sekmeler({ sekmeler }: { sekmeler: Sekme[] }) {
               aria-selected={acik}
               onClick={() => setAktif(s.kod)}
               className={
-                "px-5 py-3 text-sm rounded-t-lg border -mb-px " +
+                "rounded-xl px-5 py-2.5 text-sm transition " +
                 (acik
-                  ? "bg-white border-slate-300 border-b-white text-blue-700 font-extrabold"
-                  : "bg-slate-200 border-transparent text-slate-600 font-semibold hover:bg-slate-300")
+                  ? "bg-white font-semibold text-slate-900 shadow-sm"
+                  : "font-medium text-slate-600 hover:bg-white/60 hover:text-slate-900")
               }
             >
               {s.baslik}
@@ -32,7 +35,7 @@ export default function Sekmeler({ sekmeler }: { sekmeler: Sekme[] }) {
           );
         })}
       </div>
-      <div role="tabpanel" className="bg-white border border-t-0 border-slate-300 rounded-b-lg p-5">
+      <div role="tabpanel" className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-100 sm:p-7">
         {secili?.icerik}
       </div>
     </div>

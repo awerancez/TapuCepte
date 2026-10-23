@@ -21,6 +21,13 @@ const Sema = z.object({
   nitelik: z.string().trim().min(2).max(40),
   imar: z.string().trim().min(2).max(80),
   dogrulamasiz: z.boolean().optional(),
+  tarayiciDogrulama: z
+    .object({
+      alan: z.number().nullable(),
+      nitelik: z.string().nullable(),
+      merkez: z.object({ lat: z.number(), lon: z.number() }).nullable(),
+    })
+    .optional(),
   fotograflar: z.array(z.string().trim().refine(fotoGecerli, "Geçersiz fotoğraf adresi")).max(8).optional(),
   sahipAdi: z.string().trim().max(80).optional(),
   telefon: z.string().trim().max(30).optional(),
@@ -48,7 +55,13 @@ export async function POST(req: Request) {
     let merkez: { lat: number; lon: number } | null = null;
     let dogrulandi = false;
 
-    if (!d.dogrulamasiz) {
+    if (!d.dogrulamasiz && d.tarayiciDogrulama) {
+      // Kullanıcının tarayıcısında yapılan TKGM doğrulaması kabul edilir
+      tkgmAlan = d.tarayiciDogrulama.alan;
+      tkgmNitelik = d.tarayiciDogrulama.nitelik;
+      merkez = d.tarayiciDogrulama.merkez;
+      dogrulandi = true;
+    } else if (!d.dogrulamasiz) {
       if (!d.mahalleId) {
         return NextResponse.json({ hata: "Doğrulama için il/ilçe/mahalle seçilmeli." }, { status: 422 });
       }

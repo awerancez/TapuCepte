@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { norm } from "@/lib/metin";
+import { idariListe } from "@/lib/tkgmIstemci";
 import { Filtre, BOS_FILTRE, IMAR_FILTRELERI, filtreQuery, sayiCevir } from "@/lib/filtre";
 
 type Oge = { id: string; text: string };
@@ -11,10 +12,8 @@ const girdi =
 const etiket = "block text-xs font-bold text-slate-600 mb-1";
 
 async function getListe(url: string): Promise<Oge[]> {
-  const r = await fetch(url);
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.hata || "Liste alınamadı");
-  return d as Oge[];
+  const p = new URL(url, "http://x").searchParams;
+  return idariListe(p.get("tip") as "il" | "ilce" | "mahalle", p.get("id") ?? undefined);
 }
 
 const bul = (liste: Oge[], ad: string) => {

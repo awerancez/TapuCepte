@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ParselHarita from "@/components/ParselHarita";
 import { norm } from "@/lib/metin";
+import { idariListe, parselGetir } from "@/lib/tkgmIstemci";
 import FotoSecici, { FotoDurumu } from "@/components/FotoSecici";
 import EkAlanlar from "@/components/EkAlanlar";
 import { Ek, BOS_EK, ekGovde, ekOku } from "@/lib/ek";
@@ -27,10 +28,8 @@ const girdi =
 const etiket = "block text-xs font-bold text-slate-600 mb-1";
 
 async function getListe(url: string): Promise<Oge[]> {
-  const r = await fetch(url);
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.hata || "Liste alınamadı");
-  return d as Oge[];
+  const p = new URL(url, "http://x").searchParams;
+  return idariListe(p.get("tip") as "il" | "ilce" | "mahalle", p.get("id") ?? undefined);
 }
 
 export default function YeniIlanModal() {
@@ -132,9 +131,15 @@ export default function YeniIlanModal() {
         ilce: ad(ilceler, ilceId),
         mahalle: ad(mahalleler, mahalleId),
       });
-      const r = await fetch("/api/parsel?" + q.toString());
-      const d = await r.json();
-      if (!r.ok) {
+      const { ok, d } = await parselGetir({
+        mahalleId,
+        il: ad(iller, ilId),
+        ilce: ad(ilceler, ilceId),
+        mahalle: ad(mahalleler, mahalleId),
+        ada: ada.trim(),
+        parsel: parsel.trim(),
+      });
+      if (!ok) {
         setHata({ mesaj: d.hata || "Parsel sorgulanamadı", oneriler: d.oneriler ?? [] });
         return;
       }
@@ -193,6 +198,13 @@ export default function YeniIlanModal() {
           nitelik,
           imar,
           dogrulamasiz: !dogrulama,
+          tarayiciDogrulama: dogrulama
+            ? {
+                alan: dogrulama.ozellikler.alan ?? null,
+                nitelik: dogrulama.ozellikler.nitelik ?? null,
+                merkez: (dogrulama as unknown as { merkez?: { lat: number; lon: number } | null }).merkez ?? null,
+              }
+            : undefined,
           fotograflar: [...yuklenen, ...fotolar.urller],
           sahipAdi: sahip.trim(),
           telefon: telefon.trim(),

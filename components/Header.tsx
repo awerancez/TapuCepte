@@ -13,6 +13,7 @@ export default function Header({ filtre = BOS_FILTRE }: { filtre?: Filtre }) {
             <div className="font-extrabold text-lg leading-tight">
               Tapu<span className="text-emerald-400">Cepte</span>
             </div>
+            <div className="text-[10px] font-bold text-slate-400 tracking-wide">ANALİTİK CBS &amp; DEĞERLEME MOTORU</div>
           </div>
         </Link>
 

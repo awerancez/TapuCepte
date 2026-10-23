@@ -17,7 +17,10 @@ export class TkgmHata extends Error {
 async function istek(path: string) {
   try {
     const r = await fetch(BASE + path, {
-      headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
+      headers:
+        typeof window === "undefined"
+          ? { Accept: "application/json", "User-Agent": "Mozilla/5.0" }
+          : { Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });

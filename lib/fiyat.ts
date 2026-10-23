@@ -1,60 +1,53 @@
-import { norm } from "@/lib/metin";
-import { Ilan } from "@/data/ilanlar";
-import { emsaller, Emsal } from "@/data/emsaller";
+import type { Ilan } from "@/data/ilanlar";
+import type { Emsal } from "@/data/emsaller";
+import type { BolgeBandi } from "@/data/bolgeVerisi";
+import { emsalBul, MIN_EMSAL, type Yontem, type Guven } from "@/lib/emsalArayici";
 
 export type FiyatAnalizi = {
-  emsalSayisi: number;
+  emsalSayisi: number; // temizlenmiş emsal sayısı
+  hamEmsalSayisi: number;
+  elenenSayisi: number;
   emsaller: (Emsal & { birimFiyat: number })[];
+  elenenler: { id: string; tarih: string; m2: number; fiyat: number; birimFiyat: number; sebep: string }[];
   ilanBirimFiyat: number;
   ortalamaBirimFiyat: number | null;
   medyanBirimFiyat: number | null;
-  sapmaYuzde: number | null;
-  yeterliVeri: boolean;
+  sapmaYuzde: number | null; // + ise ilan pahalı, - ise ucuz
+  yeterliVeri: boolean; // sadece gerçek veriden (mahalle/ilçe) ve en az 3 temiz emsalle true
+  yontem: Yontem;
+  yontemEtiketi: string;
+  guven: Guven;
+  bant: BolgeBandi | null;
+  uyarilar: string[];
 };
 
-function medyan(sayilar: number[]): number {
-  const s = [...sayilar].sort((a, b) => a - b);
-  const o = Math.floor(s.length / 2);
-  return s.length % 2 ? s[o] : (s[o - 1] + s[o]) / 2;
-}
-
-export function fiyatAnalizi(ilan: Ilan): FiyatAnalizi {
-  const benzer = emsaller
-    .filter(
-      (e) =>
-        norm(e.il) === norm(ilan.il) &&
-        norm(e.ilce) === norm(ilan.ilce) &&
-        norm(e.mahalle) === norm(ilan.mahalle) &&
-        norm(e.nitelik) === norm(ilan.nitelik)
-    )
-    .map((e) => ({ ...e, birimFiyat: Math.round(e.fiyat / e.m2) }));
-
+export function fiyatAnalizi(ilan: Pick<Ilan, "il" | "ilce" | "mahalle" | "nitelik" | "m2" | "fiyat">): FiyatAnalizi {
+  const s = emsalBul({ il: ilan.il, ilce: ilan.ilce, mahalle: ilan.mahalle, nitelik: ilan.nitelik });
   const ilanBirimFiyat = Math.round(ilan.fiyat / ilan.m2);
-
-  if (benzer.length === 0) {
-    return {
-      emsalSayisi: 0,
-      emsaller: [],
-      ilanBirimFiyat,
-      ortalamaBirimFiyat: null,
-      medyanBirimFiyat: null,
-      sapmaYuzde: null,
-      yeterliVeri: false,
-    };
-  }
-
-  const birimler = benzer.map((e) => e.birimFiyat);
-  const ortalama = Math.round(birimler.reduce((a, b) => a + b, 0) / birimler.length);
-  const med = Math.round(medyan(birimler));
-  const sapma = Math.round(((ilanBirimFiyat - med) / med) * 1000) / 10;
+  const sapma =
+    s.medyan && s.medyan > 0 ? Math.round(((ilanBirimFiyat - s.medyan) / s.medyan) * 1000) / 10 : null;
 
   return {
-    emsalSayisi: benzer.length,
-    emsaller: benzer,
+    emsalSayisi: s.temiz.length,
+    hamEmsalSayisi: s.hamSayisi,
+    elenenSayisi: s.elenen.length,
+    emsaller: s.temiz.map((k) => ({
+      id: k.id, il: k.il, ilce: k.ilce, mahalle: k.mahalle, nitelik: k.nitelik,
+      m2: k.m2, fiyat: k.fiyat, tarih: k.tarih, birimFiyat: Math.round(k.birimFiyat),
+    })),
+    elenenler: s.elenen.map((e) => ({
+      id: e.kayit.id, tarih: e.kayit.tarih, m2: e.kayit.m2, fiyat: e.kayit.fiyat,
+      birimFiyat: Math.round(e.kayit.birimFiyat), sebep: e.sebep,
+    })),
     ilanBirimFiyat,
-    ortalamaBirimFiyat: ortalama,
-    medyanBirimFiyat: med,
+    ortalamaBirimFiyat: s.ortalama,
+    medyanBirimFiyat: s.medyan,
     sapmaYuzde: sapma,
-    yeterliVeri: benzer.length >= 3,
+    yeterliVeri: (s.yontem === "mahalle" || s.yontem === "ilce") && s.temiz.length >= MIN_EMSAL,
+    yontem: s.yontem,
+    yontemEtiketi: s.yontemEtiketi,
+    guven: s.guven,
+    bant: s.bant,
+    uyarilar: s.uyarilar,
   };
 }

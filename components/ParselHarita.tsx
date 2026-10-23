@@ -2,14 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type { Map as LMap, TileLayer, GeoJSON as LGeoJSON } from "leaflet";
+import { parselGetir } from "@/lib/tkgmIstemci";
 
 type Leaflet = typeof import("leaflet");
-type Props = { geometry?: unknown; mesaj?: string; yukseklik?: string };
+type Sorgu = { mahalleId?: string; il: string; ilce: string; mahalle: string; ada: string; parsel: string };
+type Props = { geometry?: unknown; mesaj?: string; yukseklik?: string; sorgu?: Sorgu };
 
 const UYDU = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const SOKAK = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96" }: Props) {
+export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96", sorgu }: Props) {
   const kap = useRef<HTMLDivElement>(null);
   const kutu = useRef<HTMLDivElement>(null);
   const lRef = useRef<Leaflet | null>(null);
@@ -19,6 +21,36 @@ export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96" }: Pr
   const [hazir, setHazir] = useState(false);
   const [tur, setTur] = useState<"uydu" | "sokak">("uydu");
   const [tam, setTam] = useState(false);
+
+  // Sunucu parseli getiremediyse tarayıcı kendi internetinden çeker
+  const [istemciGeo, setIstemciGeo] = useState<unknown>(null);
+  const [bekle, setBekle] = useState(false);
+  const [istemciHata, setIstemciHata] = useState("");
+  const sorguAnahtar = sorgu ? JSON.stringify(sorgu) : "";
+
+  useEffect(() => {
+    if (geometry || !sorguAnahtar) return;
+    let iptal = false;
+    setBekle(true);
+    setIstemciHata("");
+    parselGetir(JSON.parse(sorguAnahtar) as Sorgu)
+      .then(({ ok, d }) => {
+        if (iptal) return;
+        if (ok && d.geometry) setIstemciGeo(d.geometry);
+        else setIstemciHata(d.hata || "Parsel bulunamadı.");
+      })
+      .catch(() => {
+        if (!iptal) setIstemciHata("Parsel sorgulanamadı.");
+      })
+      .finally(() => {
+        if (!iptal) setBekle(false);
+      });
+    return () => {
+      iptal = true;
+    };
+  }, [geometry, sorguAnahtar]);
+
+  const gosterilen = geometry ?? istemciGeo;
 
   // Haritayı kur
   useEffect(() => {
@@ -50,14 +82,14 @@ export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96" }: Pr
     if (!hazir || !m || !L) return;
     parselKatmani.current?.remove();
     parselKatmani.current = null;
-    if (!geometry) return;
-    const k = L.geoJSON(geometry as never, {
+    if (!gosterilen) return;
+    const k = L.geoJSON(gosterilen as never, {
       style: { color: "#ef4444", weight: 3, fillColor: "#ef4444", fillOpacity: 0.2 },
     }).addTo(m);
     parselKatmani.current = k;
     const b = k.getBounds();
     if (b.isValid()) m.fitBounds(b, { maxZoom: 19, padding: [40, 40] });
-  }, [hazir, geometry]);
+  }, [hazir, gosterilen]);
 
   // Uydu / sokak geçişi
   useEffect(() => {
@@ -91,6 +123,8 @@ export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96" }: Pr
   const btn =
     "w-9 h-9 flex items-center justify-center bg-white text-slate-800 font-bold text-lg shadow border border-slate-200 hover:bg-slate-50";
 
+  const bilgiMetni = bekle ? "Parsel aranıyor..." : istemciHata || mesaj || "";
+
   return (
     <div ref={kap} className={`relative overflow-hidden rounded-xl bg-slate-200 ${yukseklik}`}>
       <div ref={kutu} className="absolute inset-0" />
@@ -123,9 +157,9 @@ export default function ParselHarita({ geometry, mesaj, yukseklik = "h-96" }: Pr
         {tam ? "✕" : "⛶"}
       </button>
 
-      {!geometry && mesaj && (
+      {!gosterilen && bilgiMetni && (
         <div className="absolute inset-0 z-[900] flex items-center justify-center p-6 text-center text-sm text-slate-700 bg-slate-100/85">
-          {mesaj}
+          {bilgiMetni}
         </div>
       )}
     </div>
