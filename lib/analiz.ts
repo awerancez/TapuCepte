@@ -1,5 +1,7 @@
 import type { GenisIlan } from "@/lib/tipler";
 import { fiyatAnalizi, type FiyatAnalizi } from "@/lib/fiyat";
+import type { Degerleme } from "@/lib/degerleme";
+import { tumIlanlar } from "@/lib/depo";
 import { parselSorgula, TkgmHata, type Ozellikler } from "@/lib/tkgm";
 import { norm } from "@/lib/metin";
 
@@ -24,6 +26,8 @@ export type Gosterge = {
   sapmaYuzde: number | null;
   yontem: string;
   guvenilir: boolean;
+  kademeNotu?: string;
+  sapmaEtiketi?: string;
 };
 export type RiskSonucu = {
   genelSeviye: Seviye;
@@ -90,7 +94,85 @@ async function tkgmOku(ilan: GenisIlan): Promise<ParselDurum> {
 
 /* ---------- 1) Fiyat ve gösterge değer ---------- */
 
+function kademeliFiyatBulgusu(ilan: GenisIlan, d: Degerleme): { bulgu: Bulgu; gosterge: Gosterge } {
+  const mutlak = sayi1(Math.abs(d.sapmaYuzde));
+  const ust = d.sapmaYuzde >= 0;
+  // Uygun -> düşük, Yüksek ve olağandışı düşük -> orta, Çok yüksek -> yüksek
+  let seviye: Seviye = d.sinif === "uygun" ? "düşük" : d.sinif === "cokyuksek" ? "yüksek" : "orta";
+  // Az ya da geniş kapsamlı emsalle "yüksek" iddiasında bulunmayız
+  if (d.guven === "düşük" && seviye === "yüksek") seviye = "orta";
+
+  const baslik = `İstenen m² fiyatı bölge ortalamasının %${mutlak} ${ust ? "üzerinde" : "altında"} (${d.sapmaEtiketi})`;
+  let aciklama =
+    `${d.kademeNotu}. İstenen m² fiyatı ${tl(d.ilanBirim)}, bölge ortalaması ${tl(d.ortalama)} (${d.benzerler.length} ilan). ` +
+    `Ortalamaya göre gösterge değer ${tl(d.gostergeDeger)}; istenen fiyat bu değerden ${tl(Math.abs(d.fark))} ${d.fark >= 0 ? "yüksek" : "düşük"}. ` +
+    "Karşılaştırma, platformdaki benzer ilanların istenen fiyatlarına dayanır; gerçekleşmiş satış fiyatı değildir.";
+  if (d.guven === "düşük") aciklama += " Emsal sayısı ya da kapsamı sınırlı olduğundan sonuç yol göstericidir.";
+  if (d.sinif === "cokdusuk") aciklama += " Aşırı düşük fiyat; hisseli tapu, kısıt ya da tapu sorunu ihtimaline karşı araştırın.";
+  if (d.sapmaYuzde > 100) aciklama += " Fark olağandışı büyük: fiyat veya m² girişinde hata (ör. fazladan sıfır) olabilir, ilan sahibiyle teyit edin.";
+
+  const bulgu: Bulgu = {
+    kategori: KAT_FIYAT,
+    seviye,
+    baslik,
+    aciklama,
+    metrikler: [
+      { ad: "İstenen m² fiyatı", deger: tlm2(d.ilanBirim) },
+      { ad: "Bölge ortalaması (m²)", deger: tlm2(d.ortalama) },
+      { ad: "Emsal aralığı (m²)", deger: `${d.min.toLocaleString("tr-TR")} – ${d.max.toLocaleString("tr-TR")} TL` },
+      { ad: "Gösterge değer", deger: tl(d.gostergeDeger) },
+    ],
+    kaynak: `Benzer ilanlar: ${d.kademeKisa} · imar: ${d.imarEtiketi}`,
+  };
+  const gosterge: Gosterge = {
+    istenenFiyat: ilan.fiyat,
+    istenenBirim: d.ilanBirim,
+    gostergeDeger: d.gostergeDeger,
+    aralikMin: Math.round(d.min * ilan.m2),
+    aralikMax: Math.round(d.max * ilan.m2),
+    fark: d.fark,
+    sapmaYuzde: d.sapmaYuzde,
+    yontem: `Benzer ilanlar (${d.kademeKisa})`,
+    guvenilir: true,
+    kademeNotu: d.kademeNotu,
+    sapmaEtiketi: d.sapmaEtiketi,
+  };
+  return { bulgu, gosterge };
+}
+
+function kademeliEmsalBulgusu(d: Degerleme): Bulgu {
+  const n = d.benzerler.length;
+  const seviye: Seviye = d.guven === "yüksek" ? "düşük" : "orta";
+  const baslik =
+    d.kademe === "mahalle"
+      ? `Aynı mahalleden ${n} benzer ilan`
+      : d.kademe === "ilce"
+        ? `İlçe genelinden ${n} benzer ilan`
+        : `İl genelinden ${n} benzer ilan`;
+  const notlar: string[] = [d.kademeNotu + "."];
+  if (d.kademe !== "mahalle") {
+    notlar.push("Mahallede yeterli benzer ilan olmadığından kapsam genişletildi; bölgeler arası fiyat farkı sonucu etkileyebilir.");
+  }
+  notlar.push("Fiyatlar gerçekleşmiş satış değil, ilanlardaki istenen fiyatlardır.");
+  if (n < 5) notlar.push("Emsal sayısı az olduğundan sonuç tek bir ilandan etkilenebilir.");
+  if (d.elenen.length) notlar.push(`${d.elenen.length} ilan aykırı değer olarak elendi.`);
+  return {
+    kategori: KAT_EMSAL,
+    seviye,
+    baslik,
+    aciklama: notlar.join(" "),
+    metrikler: [
+      { ad: "Yöntem", deger: `Benzer ilanlar (${d.kademeKisa})` },
+      { ad: "Temiz emsal", deger: `${n} (ham ${d.hamSayisi}, elenen ${d.elenen.length})` },
+      { ad: "İmar filtresi", deger: d.imarEtiketi },
+      { ad: "Güven", deger: d.guven },
+    ],
+    kaynak: "Platformdaki benzer ilanlar",
+  };
+}
+
 function fiyatBulgusu(ilan: GenisIlan, f: FiyatAnalizi): { bulgu: Bulgu; gosterge: Gosterge } {
+  if (f.degerleme) return kademeliFiyatBulgusu(ilan, f.degerleme);
   const med = f.medyanBirimFiyat;
   const gostergeDeger = med ? Math.round(med * ilan.m2) : null;
 
@@ -196,6 +278,7 @@ function fiyatBulgusu(ilan: GenisIlan, f: FiyatAnalizi): { bulgu: Bulgu; gosterg
 /* ---------- 2) Emsal güvenilirliği ---------- */
 
 function emsalBulgusu(f: FiyatAnalizi): Bulgu {
+  if (f.degerleme) return kademeliEmsalBulgusu(f.degerleme);
   const esle: Record<FiyatAnalizi["guven"], Seviye> = { yüksek: "düşük", orta: "orta", düşük: "orta", yok: "belirsiz" };
   const seviye: Seviye = f.yontem === "bolgesel" ? "belirsiz" : esle[f.guven];
 
@@ -516,7 +599,7 @@ function adimlariUret(
 /* ---------- Genel sonuç ---------- */
 
 async function kuralTabanli(ilan: GenisIlan): Promise<RiskSonucu> {
-  const f = fiyatAnalizi(ilan);
+  const f = fiyatAnalizi(ilan, await tumIlanlar().catch(() => []));
   const d = await tkgmOku(ilan);
 
   const { bulgu: fiyat, gosterge } = fiyatBulgusu(ilan, f);

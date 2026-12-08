@@ -1,3 +1,4 @@
+import { dogrulanmisOturum, yetkisiz } from "@/lib/yetki";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ilanKaydet, sifreHashle } from "@/lib/depo";
@@ -36,6 +37,7 @@ const Sema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!(await dogrulanmisOturum())) return yetkisiz();
   try {
     const sonuc = Sema.safeParse(await req.json());
     if (!sonuc.success) {

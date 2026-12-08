@@ -57,7 +57,11 @@ export function filtreOku(sp: Sp): Filtre {
 export function filtreQuery(f: Filtre): string {
   const p = new URLSearchParams();
   (["q", "il", "ilce", "mahalle", "minFiyat", "maxFiyat", "minM2", "maxM2"] as const).forEach((k) => {
-    const v = f[k].trim();
+    let v = f[k].trim();
+    if (k === "minFiyat" || k === "maxFiyat" || k === "minM2" || k === "maxM2") {
+      const n = sayiCevir(v); // "1.500.000" ya da "1500000" -> 1500000
+      v = n === null ? "" : String(Math.round(n * 100) / 100);
+    }
     if (v) p.set(k, v);
   });
   if (f.imar.length) p.set("imar", f.imar.join(","));

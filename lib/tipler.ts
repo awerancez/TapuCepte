@@ -27,3 +27,9 @@ export type GenisIlan = Ilan & {
 };
 
 export type AcikIlan = Omit<GenisIlan, "sifreHash">;
+
+// Kart görünümü için gereken (herkese açık) alanlar
+export type KartIlani = Pick<
+  AcikIlan,
+  "id" | "il" | "ilce" | "mahalle" | "ada" | "parsel" | "m2" | "fiyat" | "nitelik" | "imar" | "dogrulandi" | "fotograflar" | "merkez" | "ilanNo"
+>;

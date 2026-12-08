@@ -1,37 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-
-const ANAHTAR = "tapucepte:favoriler";
-
-function favoriOku(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(ANAHTAR) ?? "[]");
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
+import FavoriIkon from "@/components/FavoriIkon";
+import { useFavoriler } from "@/lib/favoriler";
 
 export default function IlanEylemleri({ ilanId, baslik }: { ilanId: string; baslik: string }) {
-  const [fav, setFav] = useState(false);
+  const { favoriMi, degistir, hazir } = useFavoriler();
+  const fav = hazir && favoriMi(ilanId);
   const [url, setUrl] = useState("");
   const [kopyalandi, setKopyalandi] = useState(false);
 
   useEffect(() => {
     setUrl(window.location.href);
-    setFav(favoriOku().includes(ilanId));
   }, [ilanId]);
-
-  function favoriDegistir() {
-    const liste = favoriOku();
-    const yeni = liste.includes(ilanId) ? liste.filter((x) => x !== ilanId) : [...liste, ilanId];
-    try {
-      localStorage.setItem(ANAHTAR, JSON.stringify(yeni));
-    } catch {
-      /* depolama kapalıysa sessizce geç */
-    }
-    setFav(yeni.includes(ilanId));
-  }
 
   async function kopyala() {
     const adres = url || window.location.href;
@@ -54,8 +34,13 @@ export default function IlanEylemleri({ ilanId, baslik }: { ilanId: string; basl
 
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <button type="button" onClick={favoriDegistir} className={pill} aria-pressed={fav}>
-        <span className={fav ? "text-rose-500" : "text-slate-400"}>{fav ? "♥" : "♡"}</span>
+      <button
+        type="button"
+        onClick={() => degistir(ilanId)}
+        aria-pressed={fav}
+        className={pill + (fav ? " ring-rose-200" : "")}
+      >
+        <FavoriIkon dolu={fav} className={"h-5 w-5 " + (fav ? "text-rose-500" : "text-slate-400")} />
         {fav ? "Favorilerimde" : "Favorilere ekle"}
       </button>
       <button type="button" onClick={() => window.print()} className={pill}>

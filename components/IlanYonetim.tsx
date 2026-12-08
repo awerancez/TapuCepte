@@ -3,6 +3,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import FotoSecici, { FotoDurumu } from "@/components/FotoSecici";
+import FormatliSayiInput from "@/components/FormatliSayiInput";
+import { rawYap } from "@/lib/sayi";
 import { sayiCevir } from "@/lib/filtre";
 import { telefonGoster } from "@/lib/telefon";
 import EkAlanlar from "@/components/EkAlanlar";
@@ -47,8 +49,8 @@ export default function IlanYonetim({ ilan, boyut = "kart", sonra = "yenile" }: 
   const [ek, setEk] = useState<Ek>(BOS_EK);
 
   function ac(m: "duzenle" | "sil") {
-    setFiyat(String(ilan.fiyat));
-    setM2(String(ilan.m2));
+    setFiyat(rawYap(ilan.fiyat, 0));
+    setM2(rawYap(ilan.m2));
     setNitelik(ilan.nitelik);
     setImar(ilan.imar);
     setAciklama(ilan.aciklama ?? "");
@@ -146,7 +148,7 @@ export default function IlanYonetim({ ilan, boyut = "kart", sonra = "yenile" }: 
             <>
               <h2 className="text-xl font-extrabold">İlanı kaldır</h2>
               <p className="text-sm text-slate-600 mt-2">
-                <b>{ilan.mahalle} Mahallesi, {ilan.m2} m² {ilan.nitelik}</b> ilanı kalıcı olarak silinecek. Bu işlem geri alınamaz.
+                <b>{ilan.mahalle} Mahallesi, {ilan.m2.toLocaleString("tr-TR")} m² {ilan.nitelik}</b> ilanı kalıcı olarak silinecek. Bu işlem geri alınamaz.
               </p>
               <label className={etiket + " mt-4"}>YÖNETİM ŞİFRESİ</label>
               <input
@@ -192,11 +194,11 @@ export default function IlanYonetim({ ilan, boyut = "kart", sonra = "yenile" }: 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className={etiket}>FİYAT (TL)</label>
-                  <input className={girdi} inputMode="numeric" value={fiyat} onChange={(e) => setFiyat(e.target.value)} />
+                  <FormatliSayiInput className={girdi} value={fiyat} onChange={setFiyat} />
                 </div>
                 <div>
                   <label className={etiket}>m² (ALAN)</label>
-                  <input className={girdi} inputMode="decimal" value={m2} onChange={(e) => setM2(e.target.value)} />
+                  <FormatliSayiInput className={girdi} ondalik={2} value={m2} onChange={setM2} />
                 </div>
                 <div>
                   <label className={etiket}>NİTELİK</label>

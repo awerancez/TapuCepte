@@ -1,3 +1,4 @@
+import { dogrulanmisOturum, yetkisiz } from "@/lib/yetki";
 import { NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
@@ -17,6 +18,7 @@ function tur(b: Buffer): "jpg" | "png" | "webp" | null {
 }
 
 export async function POST(req: Request) {
+  if (!(await dogrulanmisOturum())) return yetkisiz();
   try {
     const form = await req.formData();
     const dosyalar = form.getAll("dosyalar").filter((f): f is File => f instanceof File);

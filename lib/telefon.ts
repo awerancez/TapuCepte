@@ -21,3 +21,9 @@ export function sabitTelefonNormalize(s: string): string | null {
   else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
   return /^[2-4]\d{9}$/.test(d) ? "90" + d : null;
 }
+
+// 905551234567 -> +90 555 *** ** 67
+export function telefonMaske(e: string): string {
+  const d = e.slice(2);
+  return `+90 ${d.slice(0, 3)} *** ** ${d.slice(8, 10)}`;
+}

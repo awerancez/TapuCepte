@@ -5,6 +5,8 @@ import ParselHarita from "@/components/ParselHarita";
 import { norm } from "@/lib/metin";
 import { idariListe, parselGetir } from "@/lib/tkgmIstemci";
 import FotoSecici, { FotoDurumu } from "@/components/FotoSecici";
+import FormatliSayiInput from "@/components/FormatliSayiInput";
+import { rawYap } from "@/lib/sayi";
 import EkAlanlar from "@/components/EkAlanlar";
 import { Ek, BOS_EK, ekGovde, ekOku } from "@/lib/ek";
 
@@ -145,7 +147,7 @@ export default function YeniIlanModal() {
       }
       setDogrulama(d as Dogrulama);
       const o = (d as Dogrulama).ozellikler;
-      if (o.alan) setM2(String(o.alan));
+      if (o.alan) setM2(rawYap(o.alan));
       const eslesen = NITELIKLER.find((n) => o.nitelik && norm(o.nitelik).includes(norm(n)));
       if (eslesen) setNitelik(eslesen);
     } catch {
@@ -346,7 +348,7 @@ export default function YeniIlanModal() {
                   <ParselHarita geometry={dogrulama.geometry} yukseklik="h-60" />
                   <div className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm p-3">
                     <b>TKGM kaydı bulundu.</b>{" "}
-                    {dogrulama.ozellikler.alan ? `Resmi alan: ${dogrulama.ozellikler.alan} m²` : "Alan bilgisi yok"}
+                    {dogrulama.ozellikler.alan ? `Resmi alan: ${dogrulama.ozellikler.alan.toLocaleString("tr-TR")} m²` : "Alan bilgisi yok"}
                     {dogrulama.ozellikler.nitelik ? ` · Nitelik: ${dogrulama.ozellikler.nitelik}` : ""}
                     {dogrulama.ozellikler.mevkii ? ` · Mevkii: ${dogrulama.ozellikler.mevkii}` : ""}
                   </div>
@@ -362,11 +364,11 @@ export default function YeniIlanModal() {
             <div className="grid gap-3 sm:grid-cols-2 mt-4">
               <div>
                 <label className={etiket}>m² (ALAN)</label>
-                <input className={girdi} inputMode="decimal" value={m2} onChange={(e) => setM2(e.target.value)} placeholder="ör. 302" />
+                <FormatliSayiInput className={girdi} ondalik={2} value={m2} onChange={setM2} placeholder="ör. 1.250,50" />
               </div>
               <div>
                 <label className={etiket}>FİYAT (TL)</label>
-                <input className={girdi} inputMode="numeric" value={fiyat} onChange={(e) => setFiyat(e.target.value)} placeholder="ör. 1850000" />
+                <FormatliSayiInput className={girdi} value={fiyat} onChange={setFiyat} placeholder="ör. 1.850.000" />
               </div>
               <div>
                 <label className={etiket}>NİTELİK</label>
@@ -413,7 +415,7 @@ export default function YeniIlanModal() {
 
             {alanFarki > 0.05 && tkgmAlan && (
               <p className="mt-3 text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3">
-                Girdiğiniz alan ({m2Sayi} m²) TKGM kaydından ({tkgmAlan} m²) %{Math.round(alanFarki * 100)} farklı. Lütfen kontrol edin.
+                Girdiğiniz alan ({m2Sayi.toLocaleString("tr-TR")} m²) TKGM kaydından ({tkgmAlan.toLocaleString("tr-TR")} m²) %{Math.round(alanFarki * 100)} farklı. Lütfen kontrol edin.
               </p>
             )}
 

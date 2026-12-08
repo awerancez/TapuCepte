@@ -187,10 +187,16 @@ export default function RiskAnaliz({ ilanId }: { ilanId: string }) {
                 </dd>
                 <div className="text-[11px] text-slate-400">
                   {g.sapmaYuzde !== null ? `${g.sapmaYuzde > 0 ? "+" : ""}${g.sapmaYuzde.toLocaleString("tr-TR")}% · ` : ""}
-                  {g.guvenilir ? "güvenilir emsal" : "güvenilir değil"}
+                  {g.sapmaEtiketi ? g.sapmaEtiketi : g.guvenilir ? "güvenilir emsal" : "güvenilir değil"}
                 </div>
               </div>
             </dl>
+
+            {g.kademeNotu && (
+              <p className="mt-4 rounded-xl bg-sky-50 px-3 py-2 text-xs font-medium text-sky-900 ring-1 ring-inset ring-sky-200">
+                Not: {g.kademeNotu}.
+              </p>
+            )}
 
             <p className="mt-4 text-xs leading-relaxed text-slate-500">
               {sonuc.kapsam.toplam} kriterin {sonuc.kapsam.degerlendirilen}&apos;i veriyle değerlendirildi · {sonuc.kapsam.bekleyen} doğrulama adımı bekliyor.

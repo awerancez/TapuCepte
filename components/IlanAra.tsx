@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { norm } from "@/lib/metin";
+import FormatliSayiInput from "@/components/FormatliSayiInput";
 import { idariListe } from "@/lib/tkgmIstemci";
 import { Filtre, BOS_FILTRE, IMAR_FILTRELERI, filtreQuery, sayiCevir } from "@/lib/filtre";
 
@@ -225,17 +226,17 @@ export default function IlanAra({ baslangic }: { baslangic: Filtre }) {
               <div>
                 <label className={etiket}>BÜTÇE (TL)</label>
                 <div className="flex items-center gap-2">
-                  <input className={girdi} inputMode="numeric" placeholder="Min" value={f.minFiyat} onChange={(e) => guncelle("minFiyat", e.target.value)} />
+                  <FormatliSayiInput className={girdi} ondalik={0} placeholder="Min" value={f.minFiyat} onChange={(v) => guncelle("minFiyat", v)} />
                   <span className="text-slate-400">–</span>
-                  <input className={girdi} inputMode="numeric" placeholder="Maks" value={f.maxFiyat} onChange={(e) => guncelle("maxFiyat", e.target.value)} />
+                  <FormatliSayiInput className={girdi} ondalik={0} placeholder="Maks" value={f.maxFiyat} onChange={(v) => guncelle("maxFiyat", v)} />
                 </div>
               </div>
               <div>
                 <label className={etiket}>ALAN (m²)</label>
                 <div className="flex items-center gap-2">
-                  <input className={girdi} inputMode="decimal" placeholder="Min" value={f.minM2} onChange={(e) => guncelle("minM2", e.target.value)} />
+                  <FormatliSayiInput className={girdi} ondalik={2} placeholder="Min" value={f.minM2} onChange={(v) => guncelle("minM2", v)} />
                   <span className="text-slate-400">–</span>
-                  <input className={girdi} inputMode="decimal" placeholder="Maks" value={f.maxM2} onChange={(e) => guncelle("maxM2", e.target.value)} />
+                  <FormatliSayiInput className={girdi} ondalik={2} placeholder="Maks" value={f.maxM2} onChange={(v) => guncelle("maxM2", v)} />
                 </div>
               </div>
             </div>

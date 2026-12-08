@@ -1,3 +1,4 @@
+import { dogrulanmisOturum, yetkisiz } from "@/lib/yetki";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { acik, ilanBul, ilanGuncelle, ilanSil, yetimFotolariSil, yetkiVar } from "@/lib/depo";
@@ -57,6 +58,7 @@ const Sema = z.object({
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await dogrulanmisOturum())) return yetkisiz();
   try {
     const { id } = await params;
     const sonuc = Sema.safeParse(await req.json().catch(() => null));
@@ -99,6 +101,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await dogrulanmisOturum())) return yetkisiz();
   try {
     const { id } = await params;
     const b = (await req.json().catch(() => null)) as { sifre?: unknown } | null;

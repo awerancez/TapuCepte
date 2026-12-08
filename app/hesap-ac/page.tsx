@@ -1,16 +1,19 @@
 import Header from "@/components/Header";
+import AuthSayfa from "@/components/AuthSayfa";
+import { guvenliDonus } from "@/lib/yonlendirme";
 
-export default function HesapAc() {
+export default async function HesapAc({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const d = Array.isArray(sp.donus) ? sp.donus[0] : sp.donus;
   return (
-    <main className="min-h-screen bg-slate-100 text-slate-900">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
       <Header />
-      <section className="max-w-md mx-auto p-6">
-        <div className="bg-white border rounded-2xl p-6 text-center">
-          <h1 className="text-xl font-extrabold">Hesap Aç</h1>
-          <p className="text-sm text-slate-600 mt-2">
-            Üyelik sistemi yakında eklenecek. Şimdilik hesap açmadan ücretsiz ilan verebilirsiniz.
-          </p>
-        </div>
+      <section className="px-4 py-8 sm:py-12">
+        <AuthSayfa baslangic="kayit" donus={guvenliDonus(d)} />
       </section>
     </main>
   );
